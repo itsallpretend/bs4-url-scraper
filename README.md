@@ -1,0 +1,98 @@
+# bs4 URL Scraper
+
+BeautifulSoup-based scraper that turns HTML/XML pages into structured JSON.
+Give it one URL, a text file of URLs, or pipe them in on stdin. Optional
+depth-1 spidering follows only same-site links.
+
+```bash
+pip install -r requirements.txt
+
+python -m bs4scraper -u https://example.com            # single URL (default)
+python -m bs4scraper -f urls.txt                       # one URL per line
+cat urls.txt | python -m bs4scraper -x                 # stdin + spidering
+python -m bs4scraper -f urls.txt -x -o Out/data.json -s
+```
+
+## Flags
+
+| flag | meaning |
+|---|---|
+| `-u URL` | process a single URL |
+| `-f FILE` | text file of URLs (blank lines and `#` comments skipped) |
+| *(stdin)* | piped URLs, used when neither `-u` nor `-f` is given |
+| `-x` | spider: also process links found on each page, **depth 1 only**, same registrable domain as the seed URL |
+| `-s` | silent: no live output; the final summary line still prints |
+| `-o PATH` | JSON output file (default `Out/{date}_ {time}_data.json`) |
+| `--workers N` | parallel workers, **hard limit 4** (default 4) |
+| `--queue N` | queue ceiling, **max 5** at a time (default 5) |
+| `-t SECONDS` | per-request timeout (default 20) |
+| `--log-dir DIR` | log folder (default `Logs`) |
+| `--pretty` | indent the output JSON |
+
+Passing several bare URLs at once (`python -m bs4scraper URL1 URL2`) works and
+is independent — each seed gets its own domain for the depth-1 rule.
+
+## Output
+
+`Out/*_data.json`:
+
+```json
+{"generated": "...", "session": {...},
+ "records": [{"url": "...", "status": 200, "title": "...", "description": "...",
+              "canonical": "...", "lang": "en",
+              "structure": [{"type": "heading", "text": "..."}],
+              "tables": [{"header": ["k"], "rows": [["v"]]}],
+              "links": [{"href": "...", "text": "..."}],
+              "images": [{"src": "...", "alt": "..."}],
+              "feed_items": [], "text": "...", "meta": {}, "assets": [],
+              "elapsed": 0.31, "depth": 0, "fetched_as": "...", "headers": {}}]}
+```
+
+RSS/Atom/RDF feeds fill `feed_items` instead of `text`. Every run also writes
+`Logs/{date}_ {time}_log.json` with the args used, per-page metadata and every
+error (fetch, HTTP status, parse), flushed after each event so a crash keeps
+what happened.
+
+## Live progress
+
+Without `-s`, one line is redrawn on stderr:
+
+```
+[######------] 42.9%  done 3/7  queue 3  left ~0:12  0.41/s  active 1
+```
+
+The total is `done + queue + active`, so it **grows** when spidering adds URLs
+and the percentage **drops** accordingly, then climbs as those are processed.
+Elapsed, rate, ETA and the spider-added count update with it. Narrow terminals
+drop the least important fields first.
+
+At the end:
+
+```
+7 URLs processed within 0, + 12, + 431.
+```
+
+`{minutes}, + {seconds}, + {milliseconds}`.
+
+## Behaviour notes
+
+- Only `http`/`https` are fetched; `mailto:`, `javascript:`, `#fragments`,
+  images/archives/assets (`.jpg`, `.zip`, `.js`, …) are ignored.
+- URLs are de-duplicated by scheme+host+path+query (trailing slash and
+  fragments normalised), so spidering will not revisit a page.
+- A page only contributes new URLs while at depth 0, which caps the crawl at
+  one hop from each seed.
+- Bodies over 12 MB and non-markup content types are skipped and logged.
+- If the host cannot start threads (some restricted sandboxes), the crawler
+  falls back to sequential processing with the same queue rules and records
+  `"fallback": "sequential"` in the log.
+
+## Tests
+
+```bash
+python -m selftest      # 30 offline checks, no network
+```
+
+Covers normalisation, TLD matching, extraction (HTML, tables, RSS), depth-1
+spidering, the offsite/asset filters, the 4/5 caps, progress counters, log
+file naming and error capture.
