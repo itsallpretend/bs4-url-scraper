@@ -97,7 +97,7 @@ Covers normalisation, TLD matching, extraction (HTML, tables, RSS), depth-1
 spidering, the offsite/asset filters, the 4/5 caps, progress counters, log
 file naming and error capture.
 
-CI runs the same suite on Python 3.9, 3.11 and 3.13 plus a CLI smoke test
+CI runs the same suite on Python 3.10, 3.12 and 3.13 plus a CLI smoke test
 (`.github/workflows/tests.yml`).
 
 ## License
