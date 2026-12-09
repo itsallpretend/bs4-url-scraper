@@ -141,6 +141,28 @@ re-checks that the tag matches the declared version, reruns the tests, builds
 sdist + wheel with `uv build` and publishes a GitHub release with both
 artifacts attached.
 
+## Reproducible installs (uv.lock)
+
+The project declares dependencies loosely in `pyproject.toml`. For a
+byte-identical environment, commit a lockfile:
+
+```bash
+uv lock            # writes uv.lock (first time: needs network)
+uv sync --frozen   # installs exactly what uv.lock pins
+git add uv.lock && git commit -m "Add uv.lock"
+```
+
+With `uv.lock` present, `uv sync --frozen` fails instead of silently resolving
+newer versions, and the CI uv job switches from "lock is absent" to
+`uv lock --check`, so a stale lock turns the build red. Regenerate after any
+dependency change with `uv lock --upgrade-package <name>` (single package) or
+`uv lock --upgrade` (everything).
+
+## Type information
+
+`bs4scraper/py.typed` marks the package as typed, so mypy/pyright users get the
+annotations instead of "module is untyped" warnings.
+
 ## License
 
 MIT — see [LICENSE](LICENSE).
