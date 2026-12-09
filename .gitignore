@@ -2,3 +2,8 @@ __pycache__/
 *.pyc
 Out/
 Logs/
+*.egg-info/
+dist/
+build/
+.venv/
+.ruff_cache/
