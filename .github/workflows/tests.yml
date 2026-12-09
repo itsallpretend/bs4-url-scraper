@@ -1,0 +1,43 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  selftest:
+    name: selftest (python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.9", "3.11", "3.13"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Offline self-test (no network)
+        run: python -m selftest
+
+      - name: CLI smoke test
+        run: |
+          python -m bs4scraper --version
+          python -m bs4scraper --help > /dev/null
+          printf 'https://example.com\n' > smoke.txt
+          python -m bs4scraper -f smoke.txt -s -o Out/smoke.json
+          python -c "import json;d=json.load(open('Out/smoke.json'));assert d['records'], d"
