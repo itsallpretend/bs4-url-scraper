@@ -121,6 +121,26 @@ CI runs the suite on Python 3.10, 3.12 and 3.13 — once with plain pip and
 `python -m selftest`, once through `uv sync` + `uv run bs4scraper` — plus a CLI
 smoke test (`.github/workflows/tests.yml`).
 
+## Releasing
+
+No Makefile — one script, stdlib only:
+
+```bash
+uv run python scripts/release.py patch      # 1.0.0 -> 1.0.1
+uv run python scripts/release.py minor     # 1.0.0 -> 1.1.0
+uv run python scripts/release.py 2.0.0     # explicit
+uv run python scripts/release.py patch --dry-run   # preview only
+uv run python scripts/release.py patch --push      # also push commit + tag
+```
+
+It refuses to run on a dirty tree or a duplicate tag, rewrites `version` in
+`pyproject.toml` and `__version__` in `bs4scraper/__init__.py`, checks the two
+agree, runs the offline self-test, then commits and creates annotated tag
+`vX.Y.Z`. Pushing the tag triggers `.github/workflows/release.yml`, which
+re-checks that the tag matches the declared version, reruns the tests, builds
+sdist + wheel with `uv build` and publishes a GitHub release with both
+artifacts attached.
+
 ## License
 
 MIT — see [LICENSE](LICENSE).
