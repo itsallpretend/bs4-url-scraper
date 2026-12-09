@@ -4,13 +4,33 @@ BeautifulSoup-based scraper that turns HTML/XML pages into structured JSON.
 Give it one URL, a text file of URLs, or pipe them in on stdin. Optional
 depth-1 spidering follows only same-site links.
 
-```bash
-pip install -r requirements.txt
+## Install
 
-python -m bs4scraper -u https://example.com            # single URL (default)
-python -m bs4scraper -f urls.txt                       # one URL per line
-cat urls.txt | python -m bs4scraper -x                 # stdin + spidering
-python -m bs4scraper -f urls.txt -x -o Out/data.json -s
+With [uv](https://docs.astral.sh/uv/) (recommended — it also manages the
+virtualenv and the lockfile):
+
+```bash
+uv sync                     # creates .venv and installs everything
+uv run bs4scraper -u https://example.com
+```
+
+Or install it into any environment, after which `bs4scraper` is on your PATH:
+
+```bash
+uv pip install -e .         # or: pip install -e .
+bs4scraper -f urls.txt -x -s
+```
+
+No install at all? `python -m bs4scraper ...` works from a checkout with
+`pip install -r requirements.txt`.
+
+## Usage
+
+```bash
+uv run bs4scraper -u https://example.com               # single URL (default)
+uv run bs4scraper -f urls.txt                          # one URL per line
+cat urls.txt | uv run bs4scraper -x                    # stdin + spidering
+uv run bs4scraper -f urls.txt -x -o Out/data.json -s
 ```
 
 ## Flags
@@ -97,8 +117,9 @@ Covers normalisation, TLD matching, extraction (HTML, tables, RSS), depth-1
 spidering, the offsite/asset filters, the 4/5 caps, progress counters, log
 file naming and error capture.
 
-CI runs the same suite on Python 3.10, 3.12 and 3.13 plus a CLI smoke test
-(`.github/workflows/tests.yml`).
+CI runs the suite on Python 3.10, 3.12 and 3.13 — once with plain pip and
+`python -m selftest`, once through `uv sync` + `uv run bs4scraper` — plus a CLI
+smoke test (`.github/workflows/tests.yml`).
 
 ## License
 

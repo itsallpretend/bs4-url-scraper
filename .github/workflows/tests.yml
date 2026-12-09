@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   selftest:
-    name: selftest (python ${{ matrix.python }})
+    name: selftest (python ${{ matrix.python }}, pip)
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -41,3 +41,44 @@ jobs:
           printf 'https://example.com\n' > smoke.txt
           python -m bs4scraper -f smoke.txt -s -o Out/smoke.json
           python -c "import json;d=json.load(open('Out/smoke.json'));assert d['records'], d"
+
+      - name: Build wheel and sdist
+        run: |
+          python -m pip install build
+          python -m build
+          python -m pip install --force-reinstall dist/*.whl
+          bs4scraper --version
+
+  uv:
+    name: selftest (uv, latest python)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: "pyproject.toml"
+
+      - name: Install from pyproject (uv sync)
+        run: uv sync --group dev
+
+      - name: Offline self-test via uv run
+        run: uv run python -m selftest
+
+      - name: uv.lock is current when committed
+        run: |
+          if [ -f uv.lock ]; then
+            uv lock --check
+          else
+            echo "no uv.lock committed yet - run 'uv lock' and commit it for reproducible installs"
+          fi
+
+      - name: CLI smoke test through the entry point
+        run: |
+          printf 'https://example.com\n' > smoke.txt
+          uv run bs4scraper -f smoke.txt -s -o Out/smoke.json
+          uv run python -c "import json;d=json.load(open('Out/smoke.json'));assert d['records'], d"
+
+      - name: Build with uv
+        run: uv build

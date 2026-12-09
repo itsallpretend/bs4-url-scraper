@@ -1,0 +1,57 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "bs4-url-scraper"
+version = "1.0.0"
+description = "Scrape HTML/XML with BeautifulSoup into structured JSON, with optional depth-1 spidering"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+authors = [{ name = "itsallpretend" }]
+keywords = ["scraping", "beautifulsoup", "spider", "json", "cli"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Internet :: WWW/HTTP",
+    "Topic :: Text Processing :: Markup :: HTML",
+]
+dependencies = [
+    "beautifulsoup4>=4.12",
+    "requests>=2.31",
+    "lxml>=4.9",
+]
+
+[project.scripts]
+bs4scraper = "bs4scraper.__main__:main"
+
+[project.optional-dependencies]
+fast = ["lxml>=4.9"]
+dev = ["ruff>=0.6"]
+
+[dependency-groups]
+dev = ["ruff>=0.6"]
+
+[project.urls]
+Homepage = "https://github.com/itsallpretend/bs4-url-scraper"
+Issues = "https://github.com/itsallpretend/bs4-url-scraper/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["bs4scraper"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E501"]
